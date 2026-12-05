@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "YT Music Cord",
+  "version": "0.1.0",
+  "description": "Shows your YouTube Music playback as a Discord Listening presence.",
+  "content_scripts": [
+    {
+      "matches": ["https://music.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
