@@ -1,3 +1,4 @@
 node_modules/
 bridge/config.json
 start-yt-music-cord.bat
+start-yt-music-cord.sh

@@ -27,7 +27,11 @@ else
   echo "  2. Log in, click \"New Application\", give it any name."
   echo "  3. Copy the \"Application ID\" from General Information."
   echo
-  xdg-open "https://discord.com/developers/applications" >/dev/null 2>&1 &
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "https://discord.com/developers/applications" >/dev/null 2>&1 &
+  else
+    open "https://discord.com/developers/applications" >/dev/null 2>&1 &
+  fi
   read -r -p "Paste your Application ID here: " CID
   if [ -z "$CID" ]; then
     echo "No id entered. Run this script again once you have one."
@@ -47,10 +51,36 @@ chmod +x "$START"
 
 echo
 read -r -p "Start yt-music-cord automatically at login? [y/N]: " AUTOSTART
-if [ "${AUTOSTART,,}" = "y" ]; then
-  UNIT_DIR="$HOME/.config/systemd/user"
-  mkdir -p "$UNIT_DIR"
-  cat > "$UNIT_DIR/yt-music-cord.service" <<EOF
+# tr instead of ${AUTOSTART,,}: macOS ships bash 3.2, which lacks that syntax.
+case "$(printf '%s' "$AUTOSTART" | tr '[:upper:]' '[:lower:]')" in
+y)
+  if [ "$(uname)" = "Darwin" ]; then
+    PLIST="$HOME/Library/LaunchAgents/com.ytmusiccord.bridge.plist"
+    mkdir -p "$HOME/Library/LaunchAgents"
+    cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.ytmusiccord.bridge</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>$START</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/tmp/yt-music-cord.log</string>
+  <key>StandardErrorPath</key><string>/tmp/yt-music-cord.log</string>
+</dict>
+</plist>
+EOF
+    launchctl unload "$PLIST" >/dev/null 2>&1 || true
+    launchctl load "$PLIST"
+    echo "Enabled launchd agent com.ytmusiccord.bridge"
+    echo "Logs: /tmp/yt-music-cord.log"
+    echo "Stop: launchctl unload $PLIST"
+  else
+    UNIT_DIR="$HOME/.config/systemd/user"
+    mkdir -p "$UNIT_DIR"
+    cat > "$UNIT_DIR/yt-music-cord.service" <<EOF
 [Unit]
 Description=yt-music-cord Discord presence bridge
 
@@ -61,13 +91,16 @@ Restart=on-failure
 [Install]
 WantedBy=default.target
 EOF
-  systemctl --user daemon-reload
-  systemctl --user enable --now yt-music-cord.service
-  echo "Enabled systemd user service yt-music-cord.service"
-  echo "Logs: journalctl --user -u yt-music-cord"
-else
+    systemctl --user daemon-reload
+    systemctl --user enable --now yt-music-cord.service
+    echo "Enabled systemd user service yt-music-cord.service"
+    echo "Logs: journalctl --user -u yt-music-cord"
+  fi
+  ;;
+*)
   echo "Skipped autostart. Run ./start-yt-music-cord.sh whenever you want."
-fi
+  ;;
+esac
 
 echo
 echo "=== Last manual step: load the browser extension ==="

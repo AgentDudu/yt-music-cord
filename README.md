@@ -34,8 +34,13 @@ sequenceDiagram
 ## Setup (one script)
 
 - **Windows:** double-click **`setup.bat`** in the repo root.
+- **macOS:** double-click **`setup.command`** (or run `./setup.sh` from a
+  terminal).
 - **Linux:** run **`./setup.sh`** from the repo root (add `chmod +x
   setup.sh` first if your checkout lost the executable bit).
+
+On macOS and Linux, make both scripts executable once after cloning:
+`chmod +x setup.sh setup.command`.
 
 Both scripts:
 
@@ -45,16 +50,22 @@ Both scripts:
    **Application ID** when asked. It's saved to `bridge/config.json` and
    never requested again.
 3. Create a start script (`start-yt-music-cord.bat` on Windows,
-   `start-yt-music-cord.sh` on Linux) and optionally register autostart
-   (Windows Startup folder, or a systemd user service on Linux).
+   `start-yt-music-cord.sh` on macOS/Linux) and optionally register
+   autostart (Windows Startup folder, a launchd agent on macOS, or a
+   systemd user service on Linux).
 4. Print the last manual step: `chrome://extensions`, Developer mode,
    Load unpacked, select the `extension/` folder (browser extensions can't
    be installed by a script).
 
 Afterwards, daily use is just: Discord running, plus the start script (or
-nothing, if you enabled autostart). On Linux with the systemd service:
-`journalctl --user -u yt-music-cord` for logs, `systemctl --user stop
-yt-music-cord` to stop it.
+nothing, if you enabled autostart).
+
+Managing autostart:
+
+- **macOS (launchd):** logs in `/tmp/yt-music-cord.log`; stop with
+  `launchctl unload ~/Library/LaunchAgents/com.ytmusiccord.bridge.plist`.
+- **Linux (systemd):** logs with `journalctl --user -u yt-music-cord`;
+  stop with `systemctl --user stop yt-music-cord`.
 
 ## Manual setup
 
