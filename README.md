@@ -31,23 +31,30 @@ sequenceDiagram
   track changes to a Listening activity. Pausing drops the progress bar;
   track changes reset it.
 
-## Setup (Windows, one script)
+## Setup (one script)
 
-Double-click **`setup.bat`** in the repo root. It:
+- **Windows:** double-click **`setup.bat`** in the repo root.
+- **Linux:** run **`./setup.sh`** from the repo root (add `chmod +x
+  setup.sh` first if your checkout lost the executable bit).
 
-1. Checks Node.js and installs the bridge dependencies.
-2. Opens the Discord developer portal for you. Create a New Application
+Both scripts:
+
+1. Check Node.js and install the bridge dependencies.
+2. Open the Discord developer portal for you. Create a New Application
    (one time, ~60 seconds, no bot/token/verification) and paste the
    **Application ID** when asked. It's saved to `bridge/config.json` and
    never requested again.
-3. Creates `start-yt-music-cord.bat` and optionally registers it to run at
-   Windows login.
-4. Prints the last manual step: `chrome://extensions`, Developer mode,
+3. Create a start script (`start-yt-music-cord.bat` on Windows,
+   `start-yt-music-cord.sh` on Linux) and optionally register autostart
+   (Windows Startup folder, or a systemd user service on Linux).
+4. Print the last manual step: `chrome://extensions`, Developer mode,
    Load unpacked, select the `extension/` folder (browser extensions can't
    be installed by a script).
 
-Afterwards, daily use is just: Discord running, plus double-click
-`start-yt-music-cord.bat` (or nothing, if you enabled autostart).
+Afterwards, daily use is just: Discord running, plus the start script (or
+nothing, if you enabled autostart). On Linux with the systemd service:
+`journalctl --user -u yt-music-cord` for logs, `systemctl --user stop
+yt-music-cord` to stop it.
 
 ## Manual setup
 
