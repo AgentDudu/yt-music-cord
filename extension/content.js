@@ -1,5 +1,7 @@
 // Polls YouTube Music's Media Session + <video> element every second and
-// forwards the current track to the extension's service worker.
+// streams the current track to the extension's service worker over a
+// persistent port. The port also signals tab close: when it disconnects,
+// the worker drops this tab and clears the presence if nothing is left.
 /* global chrome */
 const POLL_MS = 1000;
 
@@ -22,7 +24,21 @@ function collect() {
   };
 }
 
-setInterval(() => {
-  const state = collect();
-  if (state) chrome.runtime.sendMessage({ type: "track", state }).catch(() => {});
-}, POLL_MS);
+function connect() {
+  const port = chrome.runtime.connect({ name: "ytmusic" });
+  const timer = setInterval(() => {
+    const state = collect();
+    if (!state) return;
+    try {
+      port.postMessage({ type: "track", state });
+    } catch {
+      // Port died between polls; onDisconnect below handles the restart.
+    }
+  }, POLL_MS);
+  port.onDisconnect.addListener(() => {
+    clearInterval(timer);
+    setTimeout(connect, 1000); // service worker restart or tab teardown
+  });
+}
+
+connect();

@@ -62,6 +62,30 @@ function keyOf(msg) {
   return [msg.title, msg.artist, msg.album, msg.playing, msg.artwork].join("\u0001");
 }
 
+// Presence state machine, extracted for tests: dedupes no-op updates and
+// handles the explicit clear sent when the last YouTube Music tab closes.
+function createPresence({ setActivity, clearActivity }) {
+  let current = null;
+  let lastKey = "";
+  return {
+    handle(msg) {
+      if (msg.clear) {
+        current = null;
+        lastKey = "";
+        clearActivity();
+        return;
+      }
+      const state = msg.state;
+      if (!state || typeof state.title !== "string" || !state.title) return;
+      const key = keyOf(state);
+      if (key === lastKey) return;
+      lastKey = key;
+      current = activityFrom(state);
+      setActivity(current);
+    },
+  };
+}
+
 async function main() {
   if (!CLIENT_ID) {
     console.error("Set CLIENT_ID to your Discord application's client id (see README.md).");
@@ -71,7 +95,17 @@ async function main() {
   const client = new RPC.Client({ transport: "ipc" });
   let ready = false;
   let current = null;
-  let lastKey = "";
+
+  const presence = createPresence({
+    setActivity: (a) => {
+      current = a;
+      if (ready) client.setActivity(a).catch(() => {});
+    },
+    clearActivity: () => {
+      current = null;
+      if (ready) client.clearActivity().catch(() => {});
+    },
+  });
 
   function connect() {
     client.login({ clientId: CLIENT_ID }).catch(() => {
@@ -106,6 +140,7 @@ async function main() {
     }
   });
   wss.on("connection", (socket) => {
+    let helloOk = false;
     socket.on("message", (raw) => {
       let msg;
       try {
@@ -113,12 +148,14 @@ async function main() {
       } catch {
         return;
       }
-      if (!msg || typeof msg.title !== "string" || !msg.title) return;
-      const key = keyOf(msg);
-      if (key === lastKey) return;
-      lastKey = key;
-      current = activityFrom(msg);
-      if (ready) client.setActivity(current).catch(() => {});
+      if (!msg || typeof msg !== "object") return;
+      if (msg.hello) {
+        helloOk = true;
+        socket.send(JSON.stringify({ pong: 1 }));
+        return;
+      }
+      if (!helloOk) return; // ignore anything before the handshake
+      presence.handle(msg);
     });
   });
 
@@ -131,5 +168,5 @@ async function main() {
   connect();
 }
 
-module.exports = { activityFrom, keyOf, pickPort };
+module.exports = { activityFrom, keyOf, pickPort, createPresence };
 if (require.main === module) main();

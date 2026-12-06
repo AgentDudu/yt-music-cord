@@ -24,12 +24,15 @@ sequenceDiagram
 ```
 
 - `extension/`: MV3 extension. Content script polls the Media Session and
-  the `<video>` element every second; the service worker forwards state
-  over a localhost WebSocket (the content script can't open `ws://` from
-  an https page, hence the split).
+  the `<video>` element every second over a persistent port; the service
+  worker prefers a playing tab when several YouTube Music tabs are open,
+  clears the presence when the last one closes, and forwards state over a
+  localhost WebSocket (the content script can't open `ws://` from an https
+  page, hence the split).
 - `bridge/`: small Node app. Holds the Discord IPC connection and maps
   track changes to a Listening activity. Pausing drops the progress bar;
-  track changes reset it.
+  track changes reset it. It answers a hello/pong handshake first, so an
+  unrelated app sitting in the port range never receives track data.
 
 ## Setup (one script)
 
