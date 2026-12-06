@@ -67,32 +67,10 @@ Afterwards, daily use is just: Discord running, plus double-click
 
 Tests: `cd bridge && npm test`.
 
-## Alternatives
-
-This project is not the only way to get YouTube Music on your Discord
-profile. Direct comparison:
-
-| App | Where it works | Setup effort | Notes |
-| --- | --- | --- | --- |
-| **yt-music-cord** (this repo) | Browser tabs | One `setup.bat` run + one-time Discord Application ID | Your own app name on the profile, full control of the presence look |
-| [PreMiD](https://premid.app/library/youtube%20music) | Browser tabs | Install PreMiD extension, click to add the YouTube Music activity | Zero code, zero ID; presence carries PreMiD's identity and preset look |
-| [YTMDesktop](https://github.com/ytmdesktop/ytmdesktop) | Its own wrapper app | Settings, Integrations, Discord Rich Presence, enable | Built-in RPC with album art and progress bar; nothing to install separately, but only inside the wrapper |
-| [ytMusic-RPC](https://github.com/louchatfroff/ytmusic-rpc) | Browser tabs | Install per its README | Claims tight timestamp sync (freezes on pause, resyncs after seeks/ads) and high-quality cover art |
-| [listen-presence](https://github.com/PKrystian/listen-presence) | Browser tabs | Extension + local native connector | MIT, privacy-first, no Discord tokens; younger project with open issues |
-| [YTMPresence](https://github.com/Kentarohakase/YTMPresence) | Browser tabs + Windows tray app | Tray app + extension | Includes a mini player with playback controls; German/English UI |
-
-Rule of thumb: if you live in the YTMDesktop wrapper, use its built-in
-toggle. If you want zero maintenance in the browser, use PreMiD. If you
-want your own identity and a presence you control, use this repo.
-
 ## Limits
 
-- **Browser tabs only.** There is no official YouTube Music desktop app.
-  The community [YTMDesktop](https://github.com/ytmdesktop/ytmdesktop)
-  (Electron) can't load Chrome extensions yet, and Chrome PWA windows
-  don't run extensions, so listen in a regular tab for presence.
-- **No "Listen along" button.** That one is reserved for Spotify's verified
-  integration; nothing outside it can replicate it.
+- Browser tabs only.
+- No "Listen along" button. 
 - Album art comes from whatever the Media Session exposes (typically the
   video thumbnail, `hqdefault`); Discord fetches it by URL.
 - Ads may briefly show as the "current track".
