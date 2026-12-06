@@ -1,10 +1,22 @@
 // yt-music-cord bridge: receives track state from the browser extension and
 // publishes it to Discord as a Listening rich presence.
+const fs = require("node:fs");
+const path = require("node:path");
 const RPC = require("discord-rpc");
 const { WebSocketServer } = require("ws");
 
 const PORT = Number(process.env.PORT || 8732);
-const CLIENT_ID = process.env.CLIENT_ID || "";
+
+// Client id comes from the env or, for convenience, bridge/config.json written by setup.bat.
+function loadClientId() {
+  if (process.env.CLIENT_ID) return process.env.CLIENT_ID;
+  try {
+    return String(JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8")).clientId || "");
+  } catch {
+    return "";
+  }
+}
+const CLIENT_ID = loadClientId();
 
 function activityFrom(msg) {
   const activity = {

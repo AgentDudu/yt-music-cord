@@ -10,7 +10,7 @@ over Discord's local RPC socket. Everything stays on `127.0.0.1`.
 
 ## How it works
 
-```
+```text
 music.youtube.com tab                local bridge                    Discord
 ┌─────────────────────┐   ws://      ┌──────────────┐   IPC pipe    ┌────────┐
 │ content.js          │ 127.0.0.1:  │ bridge/      │ ─────────────► │ desktop│
@@ -26,18 +26,38 @@ music.youtube.com tab                local bridge                    Discord
   track changes to a Listening activity. Pausing drops the progress bar;
   track changes reset it.
 
-## Setup
+## Setup (Windows, one script)
+
+Double-click **`setup.bat`** in the repo root. It:
+
+1. Checks Node.js and installs the bridge dependencies.
+2. Opens the Discord developer portal for you — create a New Application
+   (one time, ~60 seconds, no bot/token/verification), paste the
+   **Application ID** when asked. It's saved to `bridge/config.json` and
+   never requested again.
+3. Creates `start-yt-music-cord.bat` and optionally registers it to run at
+   Windows login.
+4. Prints the last manual step: `chrome://extensions` → Developer mode →
+   Load unpacked → select the `extension/` folder (browser extensions can't
+   be installed by a script).
+
+Afterwards, daily use is just: Discord running + double-click
+`start-yt-music-cord.bat` (or nothing, if you enabled autostart).
+
+## Manual setup
 
 1. **Create a Discord application** (one minute, free):
    <https://discord.com/developers/applications> → New Application →
    name it "YouTube Music" → copy the **Application ID**. No bot, no token,
    no scopes needed — Rich Presence only uses the local client.
-2. **Start the bridge** (Discord desktop app must be running):
+2. **Start the bridge** (Discord desktop app must be running). Put the id in
+   `bridge/config.json` as `{"clientId": "your-application-id"}`, or set the
+   `CLIENT_ID` environment variable:
 
    ```sh
    cd bridge
    npm install
-   CLIENT_ID=your-application-id npm start
+   npm start
    ```
 
 3. **Load the extension**: `chrome://extensions` → Developer mode →
