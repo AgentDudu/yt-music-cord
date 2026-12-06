@@ -67,6 +67,20 @@ Afterwards, daily use is just: Discord running, plus double-click
 
 Tests: `cd bridge && npm test`.
 
+## Port configuration
+
+The bridge serves `ws://127.0.0.1` and the extension finds it by scanning
+ports 8732 to 8761.
+
+- **Automatic (default):** the bridge takes the first free port in that
+  range. If 8732 is occupied it moves up, and the extension locates it
+  either way.
+- **Manual:** set `"port"` in `bridge/config.json`, for example
+  `{"clientId": "your-application-id", "port": 8740}`, or use the `PORT`
+  environment variable. A manual port must be inside 8732-8761, otherwise
+  the extension cannot find the bridge. If a manually chosen port is busy,
+  the bridge exits with a clear error instead of silently moving.
+
 ## Limits
 
 - Browser tabs only.

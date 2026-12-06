@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { activityFrom, keyOf } = require("./index.js");
+const net = require("node:net");
+const { activityFrom, keyOf, pickPort } = require("./index.js");
 
 test("playing track becomes a Listening activity with a progress bar", () => {
   const a = activityFrom({
@@ -34,4 +35,25 @@ test("dedupe key changes with track or playback state, not with position", () =>
   assert.equal(keyOf(base), keyOf({ ...base, position: 60 }));
   assert.notEqual(keyOf(base), keyOf({ ...base, playing: false }));
   assert.notEqual(keyOf(base), keyOf({ ...base, title: "Z" }));
+});
+
+test("pickPort honors an explicitly requested port", async () => {
+  assert.equal(await pickPort({ requested: 12345 }), 12345);
+});
+
+test("pickPort skips occupied ports in the range", async () => {
+  const blocker = net.createServer();
+  await new Promise((r) => blocker.listen(0, "127.0.0.1", r));
+  const busy = blocker.address().port;
+  const picked = await pickPort({ start: busy, end: busy + 2 });
+  assert.ok(picked > busy && picked <= busy + 2, `picked ${picked} around busy ${busy}`);
+  blocker.close();
+});
+
+test("pickPort rejects when the whole range is busy", async () => {
+  const blocker = net.createServer();
+  await new Promise((r) => blocker.listen(0, "127.0.0.1", r));
+  const busy = blocker.address().port;
+  await assert.rejects(pickPort({ start: busy, end: busy }));
+  blocker.close();
 });

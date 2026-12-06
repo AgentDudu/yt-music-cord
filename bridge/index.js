@@ -2,21 +2,45 @@
 // publishes it to Discord as a Listening rich presence.
 const fs = require("node:fs");
 const path = require("node:path");
+const net = require("node:net");
 const RPC = require("discord-rpc");
 const { WebSocketServer } = require("ws");
 
-const PORT = Number(process.env.PORT || 8732);
+// Port range the bridge auto-selects from. PORT_MIN/PORT_MAX must match
+// extension/background.js, which scans the same range to find the bridge.
+const PORT_MIN = 8732;
+const PORT_MAX = 8761;
 
-// Client id comes from the env or, for convenience, bridge/config.json written by setup.bat.
-function loadClientId() {
-  if (process.env.CLIENT_ID) return process.env.CLIENT_ID;
+function loadConfig() {
   try {
-    return String(JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8")).clientId || "");
+    return JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8"));
   } catch {
-    return "";
+    return {};
   }
 }
-const CLIENT_ID = loadClientId();
+const config = loadConfig();
+
+// Client id comes from the env or, for convenience, bridge/config.json written by setup.bat.
+const CLIENT_ID = process.env.CLIENT_ID || String(config.clientId || "");
+// Manual port override via PORT env or config.json "port". 0 means auto-pick.
+const REQUESTED_PORT = Number(process.env.PORT || config.port || 0);
+
+function isPortFree(port) {
+  return new Promise((resolve) => {
+    const probe = net.createServer();
+    probe.once("error", () => resolve(false));
+    probe.listen(port, "127.0.0.1", () => probe.close(() => resolve(true)));
+  });
+}
+
+// Auto: first free port in the range. Manual: the requested port, used as-is.
+async function pickPort({ requested = 0, start = PORT_MIN, end = PORT_MAX } = {}) {
+  if (requested) return requested;
+  for (let p = start; p <= end; p++) {
+    if (await isPortFree(p)) return p;
+  }
+  throw new Error(`no free port in range ${start}-${end}`);
+}
 
 function activityFrom(msg) {
   const activity = {
@@ -38,7 +62,7 @@ function keyOf(msg) {
   return [msg.title, msg.artist, msg.album, msg.playing, msg.artwork].join("\u0001");
 }
 
-function main() {
+async function main() {
   if (!CLIENT_ID) {
     console.error("Set CLIENT_ID to your Discord application's client id (see README.md).");
     process.exit(1);
@@ -64,7 +88,23 @@ function main() {
     setTimeout(connect, 5000);
   });
 
-  const wss = new WebSocketServer({ host: "127.0.0.1", port: PORT });
+  let port;
+  try {
+    port = await pickPort({ requested: REQUESTED_PORT });
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+
+  const wss = new WebSocketServer({ host: "127.0.0.1", port });
+  wss.on("error", (err) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(
+        `Port ${port} is already in use. Free it, or set another "port" in bridge/config.json (${PORT_MIN}-${PORT_MAX}).`,
+      );
+      process.exit(1);
+    }
+  });
   wss.on("connection", (socket) => {
     socket.on("message", (raw) => {
       let msg;
@@ -87,9 +127,9 @@ function main() {
     process.exit(0);
   });
 
-  console.log(`yt-music-cord bridge listening on ws://127.0.0.1:${PORT}`);
+  console.log(`yt-music-cord bridge listening on ws://127.0.0.1:${port}`);
   connect();
 }
 
-module.exports = { activityFrom, keyOf };
+module.exports = { activityFrom, keyOf, pickPort };
 if (require.main === module) main();
