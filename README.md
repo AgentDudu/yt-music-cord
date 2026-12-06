@@ -4,18 +4,23 @@ Shows what you're playing on **YouTube Music** as a Discord *Listening*
 rich presence: song, artist, album art, elapsed/remaining bar, and a link
 button, like Spotify's native Discord integration.
 
-No official YouTube Music API exists, so playback state is read from the
-page's Media Session API in your browser, relayed locally, and published
-over Discord's local RPC socket. Everything stays on `127.0.0.1`.
-
 ## How it works
 
-```text
-music.youtube.com tab                local bridge                    Discord
-+---------------- -----+   ws://      +--------------+   IPC pipe    +--------+
-| content.js           | 127.0.0.1:  | bridge/      | ------------> | desktop|
-| reads Media Session +-8732-> background.js -> discord-rpc         | app    |
-+---------------- -----+             +--------------+               +--------+
+```mermaid
+sequenceDiagram
+    participant Tab as music.youtube.com tab
+    participant CS as content.js
+    participant SW as background.js
+    participant BR as bridge (Node)
+    participant DC as Discord app
+
+    loop every 1s
+        CS->>Tab: read Media Session and video state
+    end
+    CS->>SW: sendMessage (track state)
+    SW->>BR: WebSocket to 127.0.0.1, port scan 8732-8761
+    BR->>DC: SetActivity over IPC pipe
+    Note over BR,DC: Listening presence with art and progress bar
 ```
 
 - `extension/`: MV3 extension. Content script polls the Media Session and
